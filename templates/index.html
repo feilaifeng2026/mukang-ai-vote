@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>睦康AI应用场景评选</title>
+<style>
+  :root {
+    --primary: #1F4E79;
+    --primary-light: #2E75B6;
+    --accent: #E67E22;
+    --bg: #F0F4F8;
+    --card-bg: #fff;
+    --border: #D0E4F0;
+    --text: #222;
+    --text-muted: #666;
+    --success: #27AE60;
+    --danger: #E74C3C;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+    color: #fff; padding: 24px 20px 20px; text-align: center;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 12px rgba(31,78,121,0.3);
+  }
+  .header h1 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .header p { font-size: 13px; opacity: 0.85; }
+  .header .badge {
+    display: inline-block; background: var(--accent); color: #fff;
+    font-size: 11px; padding: 2px 8px; border-radius: 20px;
+    margin-top: 6px; font-weight: 600;
+  }
+
+  /* Tab */
+  .tabs { display: flex; background: #fff; border-bottom: 2px solid var(--border); position: sticky; top: 78px; z-index: 99; }
+  .tab { flex: 1; text-align: center; padding: 12px; font-size: 14px; font-weight: 600; color: var(--text-muted); cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .tab:active { opacity: 0.7; }
+
+  /* Container */
+  .container { max-width: 640px; margin: 0 auto; padding: 16px 16px 100px; }
+
+  /* Rank */
+  .rank-number {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 50%;
+    font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0;
+  }
+  .rank-1 { background: #F4D03F; color: #7D5A00; }
+  .rank-2 { background: #BDC3C7; color: #4A4A4A; }
+  .rank-3 { background: #C9A96E; color: #5A3D1A; }
+  .rank-default { background: var(--primary-light); }
+
+  /* Idea Card */
+  .idea-card {
+    background: var(--card-bg); border-radius: 12px; padding: 14px;
+    margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    border: 1px solid var(--border); transition: box-shadow 0.2s;
+  }
+  .idea-card:active { box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+  .idea-top { display: flex; align-items: flex-start; gap: 10px; }
+  .idea-info { flex: 1; min-width: 0; }
+  .idea-title { font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.4; }
+  .idea-desc { font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.5; }
+  .idea-meta { font-size: 11px; color: #aaa; margin-top: 4px; }
+  .idea-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0f0f0; }
+
+  /* Vote Button */
+  .vote-btn {
+    display: flex; align-items: center; gap: 4px;
+    padding: 6px 14px; border-radius: 20px; border: 2px solid var(--primary);
+    background: transparent; color: var(--primary); font-size: 13px;
+    font-weight: 600; cursor: pointer; transition: all 0.2s;
+    flex-shrink: 0; user-select: none;
+  }
+  .vote-btn:active { transform: scale(0.96); }
+  .vote-btn.voted { background: var(--primary); color: #fff; }
+  .vote-btn .heart { font-size: 15px; }
+  .vote-btn .count { font-size: 14px; }
+
+  /* Add Idea Button */
+  .add-btn {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: linear-gradient(135deg, var(--accent) 0%, #F39C12 100%);
+    color: #fff; border: none; border-radius: 30px;
+    padding: 14px 32px; font-size: 15px; font-weight: 700;
+    cursor: pointer; box-shadow: 0 4px 16px rgba(230,126,34,0.4);
+    z-index: 200; transition: all 0.2s; letter-spacing: 0.5px;
+  }
+  .add-btn:active { transform: translateX(-50%) scale(0.97); box-shadow: 0 2px 8px rgba(230,126,34,0.3); }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    z-index: 300; display: flex; align-items: flex-end;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: #fff; border-radius: 20px 20px 0 0;
+    width: 100%; max-width: 640px; max-height: 85vh;
+    overflow-y: auto; transform: translateY(100%); transition: transform 0.3s;
+    padding: 24px 20px 40px;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal h2 { font-size: 16px; color: var(--primary); margin-bottom: 16px; font-weight: 700; }
+  .modal-close {
+    position: absolute; right: 16px; top: 16px;
+    width: 30px; height: 30px; border-radius: 50%;
+    background: #f0f0f0; border: none; font-size: 18px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+  .form-group input, .form-group textarea {
+    width: 100%; border: 1.5px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; font-size: 14px; font-family: inherit;
+    outline: none; transition: border-color 0.2s;
+  }
+  .form-group textarea { resize: none; height: 80px; }
+  .form-group input:focus, .form-group textarea:focus { border-color: var(--primary); }
+  .submit-btn {
+    width: 100%; background: var(--primary); color: #fff;
+    border: none; border-radius: 12px; padding: 13px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    transition: background 0.2s; margin-top: 6px;
+  }
+  .submit-btn:active { background: var(--primary-light); }
+
+  /* Toast */
+  .toast {
+    position: fixed; top: 90px; left: 50%; transform: translateX(-50%) translateY(-20px);
+    background: #333; color: #fff; padding: 10px 20px; border-radius: 8px;
+    font-size: 14px; z-index: 500; opacity: 0; transition: all 0.3s;
+    pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.error { background: var(--danger); }
+  .toast.success { background: var(--success); }
+
+  /* Loading */
+  .loading { text-align: center; padding: 40px; color: var(--text-muted); font-size: 14px; }
+  .spinner {
+    width: 32px; height: 32px; border: 3px solid var(--border);
+    border-top-color: var(--primary); border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 0 auto 10px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Empty */
+  .empty { text-align: center; padding: 40px; color: var(--text-muted); font-size: 14px; }
+
+  /* Top 3 highlight */
+  .idea-card.top-1 { border-left: 4px solid #F4D03F; }
+  .idea-card.top-2 { border-left: 4px solid #BDC3C7; }
+  .idea-card.top-3 { border-left: 4px solid #C9A96E; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <h1>睦康AI应用场景评选</h1>
+  <p>发动大家的力量，投票选出最有价值的AI应用方向</p>
+  <div class="badge">🔥 实时排行 · 动态新增</div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('list')">💡 全部场景</div>
+  <div class="tab" onclick="switchTab('mine')">❤️ 我的投票</div>
+</div>
+
+<!-- List -->
+<div id="app" class="container">
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    加载中...
+  </div>
+</div>
+
+<!-- FAB: Add Idea -->
+<button class="add-btn" onclick="openModal()">+ 我有AI应用想法</button>
+
+<!-- Add Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+  <div class="modal" style="position:relative;">
+    <h2>🚀 提交你的AI应用场景</h2>
+    <div class="form-group">
+      <label>场景名称 *</label>
+      <input id="ideaTitle" type="text" placeholder="例如：用AI自动整理会议纪要" maxlength="100">
+    </div>
+    <div class="form-group">
+      <label>简单描述（选填）</label>
+      <textarea id="ideaDesc" placeholder="简要说明这个场景能解决什么问题，带来什么价值..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>你的名字（选填）</label>
+      <input id="ideaAuthor" type="text" placeholder="不填则匿名" maxlength="20">
+    </div>
+    <button class="submit-btn" onclick="submitIdea()">提交场景</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ─────────────────────────────────────────────────
+let ideas = [];
+let votedIds = new Set();
+let voterId = localStorage.getItem('voter_id');
+if (!voterId) { voterId = 'u_' + Math.random().toString(36).slice(2); localStorage.setItem('voter_id', voterId); }
+let currentTab = 'list';
+
+// ── Init ──────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  loadIdeas();
+  loadMyVotes();
+});
+
+// ── API ────────────────────────────────────────────────────
+async function loadIdeas() {
+  try {
+    const res = await fetch('/api/ideas');
+    ideas = await res.json();
+    render();
+  } catch (e) {
+    showToast('加载失败，请刷新重试', 'error');
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+  }
+}
+
+async function loadMyVotes() {
+  try {
+    const res = await fetch(`/api/my-votes/${voterId}`);
+    const ids = await res.json();
+    votedIds = new Set(ids);
+  } catch (e) {}
+}
+
+async function vote(ideaId) {
+  if (votedIds.has(ideaId)) {
+    showToast('您已经投过票了 👍', 'error');
+    return;
+  }
+  try {
+    const res = await fetch('/api/vote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idea_id: ideaId, voter_id: voterId })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      votedIds.add(ideaId);
+      const card = document.querySelector(`[data-id="${ideaId}"]`);
+      if (card) {
+        const btn = card.querySelector('.vote-btn');
+        btn.classList.add('voted');
+        btn.querySelector('.count').textContent = data.vote_count;
+      }
+      showToast('投票成功！🔥', 'success');
+    } else {
+      if (data.error && data.error.includes('已投')) {
+        votedIds.add(ideaId);
+        showToast('已投过票 👍', 'error');
+      } else {
+        showToast(data.error || '投票失败', 'error');
+      }
+    }
+  } catch (e) {
+    showToast('网络错误，请重试', 'error');
+  }
+}
+
+async function submitIdea() {
+  const title = document.getElementById('ideaTitle').value.trim();
+  const desc = document.getElementById('ideaDesc').value.trim();
+  const author = document.getElementById('ideaAuthor').value.trim() || '匿名';
+  if (!title) { showToast('请输入场景名称', 'error'); return; }
+  try {
+    const res = await fetch('/api/ideas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, description: desc, voter_id: voterId, nickname: author })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      closeModal();
+      showToast('场景已提交！快给自己投一票 👍', 'success');
+      // Add to list and re-sort
+      ideas.unshift({ ...data, vote_count: 0 });
+      ideas.sort((a, b) => b.vote_count - a.vote_count || b.created_at - a.created_at);
+      render();
+    } else {
+      showToast(data.error || '提交失败', 'error');
+    }
+  } catch (e) {
+    showToast('网络错误，请重试', 'error');
+  }
+}
+
+// ── Render ─────────────────────────────────────────────────
+function render() {
+  const app = document.getElementById('app');
+  if (ideas.length === 0) {
+    app.innerHTML = '<div class="empty">还没有场景，率先提交一个吧 🚀</div>';
+    return;
+  }
+
+  const list = currentTab === 'mine'
+    ? ideas.filter(i => votedIds.has(i.id))
+    : ideas;
+
+  if (list.length === 0) {
+    app.innerHTML = '<div class="empty">' + (currentTab === 'mine' ? '您还没有投票，去投一个吧 👍' : '暂无场景') + '</div>';
+    return;
+  }
+
+  let html = '';
+  list.forEach((idea, idx) => {
+    const rank = currentTab === 'list' ? idx + 1 : null;
+    const topClass = rank === 1 ? 'top-1' : rank === 2 ? 'top-2' : rank === 3 ? 'top-3' : '';
+    const rankClass = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : 'rank-default';
+    const voted = votedIds.has(idea.id);
+    const rankHtml = rank ? `<span class="rank-number ${rankClass}">${rank}</span>` : '';
+
+    html += `
+    <div class="idea-card ${topClass}" data-id="${idea.id}">
+      <div class="idea-top">
+        ${rankHtml}
+        <div class="idea-info">
+          <div class="idea-title">${escapeHtml(idea.title)}</div>
+          ${idea.description ? `<div class="idea-desc">${escapeHtml(idea.description)}</div>` : ''}
+          <div class="idea-meta">${escapeHtml(idea.created_by)} · ${timeAgo(idea.created_at)}</div>
+        </div>
+      </div>
+      <div class="idea-bottom">
+        <div style="font-size:12px;color:#aaa;">${idea.vote_count} 票</div>
+        <button class="vote-btn ${voted ? 'voted' : ''}" onclick="vote(${idea.id})">
+          <span class="heart">${voted ? '❤️' : '🤍'}</span>
+          <span class="count">${idea.vote_count}</span>
+        </button>
+      </div>
+    </div>`;
+  });
+  app.innerHTML = html;
+}
+
+// ── Tab ────────────────────────────────────────────────────
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', (i === 0 && tab === 'list') || (i === 1 && tab === 'mine'));
+  });
+  render();
+}
+
+// ── Modal ──────────────────────────────────────────────────
+function openModal() {
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('ideaTitle').focus();
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+  document.getElementById('ideaTitle').value = '';
+  document.getElementById('ideaDesc').value = '';
+  document.getElementById('ideaAuthor').value = '';
+}
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+// ── Toast ──────────────────────────────────────────────────
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type ? ' ' + type : '');
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── Utils ──────────────────────────────────────────────────
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function timeAgo(ts) {
+  const d = Math.floor((Date.now()/1000 - ts) / 60);
+  if (d < 1) return '刚刚';
+  if (d < 60) return d + '分钟前';
+  const h = Math.floor(d / 60);
+  if (h < 24) return h + '小时前';
+  return Math.floor(h / 24) + '天前';
+}
+</script>
+</body>
+</html>

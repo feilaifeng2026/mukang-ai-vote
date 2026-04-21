@@ -1,0 +1,22 @@
+# render.yaml — Render.com 静态 + Web Service 部署配置
+# 部署步骤：
+# 1. 把整个 ai-vote 文件夹上传到 GitHub 仓库
+# 2. 登录 render.com → New → Blueprint → 连接 GitHub 仓库
+# 3. 选择这个 render.yaml 文件 → Deploy
+
+services:
+  - type: web
+    name: mukang-ai-vote
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    # repo 字段留空，Render 连接 GitHub 时会自动填充
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    healthCheckPath: /
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: FLASK_ENV
+        value: production
